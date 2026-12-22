@@ -7,13 +7,13 @@
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null default 'Người chơi',
-  role text not null default 'user' check (role in ('user', 'admin')),
+  role integer not null default 2 check (role in (0, 2)),
   coins integer not null default 500 check (coins >= 0),
   last_checkin_date date,
   created_at timestamptz not null default now()
 );
 
-alter table public.profiles add column if not exists role text not null default 'user';
+alter table public.profiles add column if not exists role integer not null default 2;
 
 -- 2. Bảng tủ đồ sưu tầm charm / thẻ bài
 create table if not exists public.user_inventory (
@@ -40,8 +40,8 @@ create table if not exists public.open_history (
 create table if not exists public.catalog_items (
   id text primary key,
   name text not null,
-  kind text not null default 'plush' check (kind in ('plush', 'card')),
-  species text not null default 'bear',
+  kind text not null default 'card' check (kind in ('plush', 'card')),
+  species text not null default 'card',
   rarity text not null default 'common' check (rarity in ('common', 'rare', 'epic', 'secret')),
   series text not null default 'Series 01',
   primary_color text not null default '#B98559',
@@ -49,6 +49,7 @@ create table if not exists public.catalog_items (
   accent_color text not null default '#D97B66',
   cheek_color text not null default '#EE9E9A',
   description text not null default '',
+  image_url text,
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
@@ -111,7 +112,7 @@ begin
   values (
     new.id,
     coalesce(nullif(trim(new.raw_user_meta_data->>'display_name'), ''), split_part(new.email, '@', 1), 'Người chơi'),
-    'user',
+    2,
     500
   )
   on conflict (id) do nothing;

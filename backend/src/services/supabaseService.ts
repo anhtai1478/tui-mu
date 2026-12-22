@@ -552,6 +552,7 @@ export const supabaseService: DatabaseService = {
         accent_color: input.accent,
         cheek_color: input.cheek || '#EE9E9A',
         description: input.description?.trim() || 'Vật phẩm đặc biệt do Admin thêm mới.',
+        image_url: input.imageUrl?.trim() || null,
         active: input.active ?? true,
       })
       .select('*')
@@ -573,6 +574,7 @@ export const supabaseService: DatabaseService = {
     if (input.accent !== undefined) patch.accent_color = input.accent;
     if (input.cheek !== undefined) patch.cheek_color = input.cheek;
     if (input.description !== undefined) patch.description = input.description.trim();
+    if (input.imageUrl !== undefined) patch.image_url = input.imageUrl.trim() || null;
     if (input.active !== undefined) patch.active = input.active;
 
     const { data, error } = await admin
