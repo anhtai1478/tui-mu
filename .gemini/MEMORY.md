@@ -16,12 +16,19 @@
 - **Frontend (`frontend/`):** **React 19 + TypeScript + Tailwind CSS v4 (`@tailwindcss/vite`) + Lucide React + Three.js (`three` + `@types/three`) + Vite 6** (`htmlFolderPlugin()`: `html/index.html` → `dist/index.html`, `base: './'`, proxy `/api` → `http://127.0.0.1:3001`, manualChunks `vendor-react`, `vendor-three`, `vendor-icons`).
 - **Backend (`backend/`):** **Express 5 + TypeScript (`tsx`) + Zod + Prisma ORM v6 (multi-file schema `backend/prisma/models/`) + Supabase (`@supabase/supabase-js`)** kèm fallback **Local JSON DB** (`backend/data/db.json`, hash `scrypt`, ký HMAC-SHA256) + **Vitest + Supertest**.
 - **Deploy & Mobile:**
+  - **GitHub:** `https://github.com/anhtai1478/tui-mu` (nhánh `main`).
+  - **Supabase Cloud:** project `tui-mu` (`guxiawahhyfzzjygfcwh`, `https://guxiawahhyfzzjygfcwh.supabase.co`) — đã chạy migration `init_tui_mu_schema` (5 bảng + RLS bảo mật `TO authenticated` + trigger `handle_new_user` `role = 2, coins = 500`) và `seed_catalog_54_cards` (đủ 54 thẻ bài kèm `image_url`). File `backend/.env` (gitignored) đã cấu hình `sb_publishable` / `sb_secret` — Backend đã chạy ở chế độ **`storage: supabase`**.
   - **Vercel:** `api/index.ts` cache `createApp()` từ `../backend/src/app.js` + `vercel.json` build `frontend/dist`.
   - **Android APK:** `capacitor.config.json` trỏ `webDir: "frontend/dist"` + `.github/workflows/build-apk.yml`.
   - **Khởi động nhanh Windows:** `start-tuimu.bat` hoặc `npm start`.
 
 ## 2. Trạng thái tính năng đã hoàn thành (100% TypeScript)
-- **Trang Chủ (`frontend/src/features/home/HomePage.tsx`):** Badge trạng thái Backend, 4 thẻ preview **ảnh thú bông 3D thật**, form **Đăng ký / Đăng nhập** trực tiếp (+500 xu), hồ sơ khi đã đăng nhập.
+- **Redesign UX/UI theo Taste Skill 2.6 (`sampler` + `objects` + `taste-copywriting`):**
+  - Font **`Familjen Grotesk`** (tiêu đề `.ts-title`, brand `.ts-brand`) kết hợp **`Be Vietnam Pro`** (dấu tiếng Việt sắc nét), nền giấy ấm `#FAF7F2`, mực `#181614`, đường kẻ mảnh `#E6DDD1`, nút `.ts-button` mượt có `prefers-reduced-motion`.
+  - Gộp Header & Menu thành **1 thanh phẳng Editorial** duy nhất (`App.tsx`), tab đang chọn dùng gạch chân mực sắc nét.
+  - **`HomePage.tsx`** theo layout **`sampler` Fan**: **quạt 5 thẻ anime gốc tương tác** (`.ts-fan` — Conan, Naruto, Luffy, Doraemon, Tanjiro) xòe từ 1 tâm; bấm thẻ hoặc danh sách trái để dựng thẳng, bấm lại / bấm **"Mở hộp ngay"** nhảy thẳng vào sân khấu 3D hộp đó!
+  - **`ShopPage.tsx`**: lọc nhanh `Tất cả / Hộp thẻ / Túi mù`, sân khấu trưng bày lấy màu nhạt từ chính hộp/túi, nút `.ts-button` rõ ràng; đồng bộ tiêu đề `.ts-title` trên `CollectionPage.tsx` và `HistoryPage.tsx`.
+  - Đã thêm `.taste-skill/` vào `.gitignore`.
 - **Shop Túi (`frontend/src/features/shop/ShopPage.tsx` + `POST /api/game/buy-bag`):** 11 loại hộp/túi mù với giá & tỷ lệ rơi riêng (`Doraemon`, `Dragon Ball`, `Demon Slayer`, `Conan`, `Naruto`, `One Piece`, `Hộp Baby Three · BB3`, `Túi Thường`, `Túi Cao Cấp Hiếm+`, `Túi Hoàng Kim Secret 20%`, `Túi Thẻ Bài Booster Pack`). 7 hộp Blind Box (`packaging: 'box'`) hiển thị mockup hộp vuông nắp rời theo màu & nhãn `bag.badge`.
 - **3 Bộ sưu tập Mô hình Anime Chibi Nendoroid 3D — Đợt 1 (`animeModels.ts`, 18 nhân vật):**
   - **Conan** (`bag-conan`, `260 xu`, `preferSeries: 'Conan'`): `Edogawa Conan`, `Mouri Ran` (sừng tóc nhọn), `Suzuki Sonoko`, `Haibara Ai`, `Kudo Shinichi`, `Siêu Trộm Kaito Kid` (**Secret** — mũ trụ trắng, kính monocle, áo choàng + 6 sao xoay).

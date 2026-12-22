@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Palette, ShieldCheck, Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { sound } from './shared/sound';
 import { useGame } from './context/GameContext';
 import { useToast } from './context/ToastContext';
@@ -46,12 +46,17 @@ export default function App() {
     setActiveTab(tab);
   };
 
+  const openSpecificBox = (bagTypeId: string, activateHands = true) => {
+    setSelectedBagSignal({ bagTypeId, activateHands, nonce: Date.now() });
+    setActiveTab('open');
+  };
+
   const handleCheckin = async () => {
     try {
       const res = await claimDailyCheckin();
       if (res.ok) {
         sound.playCoin();
-        showToast(`Điểm danh thành công! Bạn nhận được +${res.reward} xu.`);
+        showToast(`Đã nhận +${res.reward} xu điểm danh.`);
       } else {
         showToast(res.message || 'Hôm nay bạn đã điểm danh rồi.');
       }
@@ -60,58 +65,116 @@ export default function App() {
     }
   };
 
-  const tabs: Array<{ id: TabId; label: string; badge?: string; admin?: boolean; icon?: 'palette' }> = [
+  const tabs: Array<{ id: TabId; label: string; count?: string }> = [
     { id: 'home', label: 'Trang Chủ' },
-    { id: 'shop', label: 'Shop Túi', badge: totalOwnedBags > 0 ? `${totalOwnedBags}` : undefined },
+    { id: 'shop', label: 'Shop', count: totalOwnedBags > 0 ? `${totalOwnedBags}` : undefined },
     { id: 'open', label: 'Xé Túi' },
-    { id: 'collection', label: 'Tủ Đồ', badge: `${ownedCount}/${items.length}` },
-    { id: 'decorate', label: 'Trang Trí', icon: 'palette' },
+    { id: 'collection', label: 'Tủ Đồ', count: `${ownedCount}/${items.length}` },
+    { id: 'decorate', label: 'Trang Trí' },
     { id: 'history', label: 'Lịch Sử' },
-    ...(isAdmin ? [{ id: 'admin' as const, label: 'Quản Trị', admin: true }] : []),
+    ...(isAdmin ? [{ id: 'admin' as const, label: 'Quản Trị' }] : []),
   ];
 
   const resolvedTab: TabId = activeTab === 'admin' && !isAdmin ? 'home' : activeTab;
 
   return (
     <div
-      className={`safe-shell mx-auto flex min-h-dvh flex-col gap-3 px-3 sm:px-4 ${
-        resolvedTab === 'open' ? 'max-w-[1440px]' : 'max-w-[1160px]'
+      className={`safe-shell mx-auto flex min-h-dvh flex-col gap-6 px-4 sm:px-6 lg:px-8 ${
+        resolvedTab === 'open' ? 'max-w-[1440px]' : 'max-w-[1240px]'
       }`}
     >
-      {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3.5 py-2.5 shadow-[0_2px_8px_rgba(42,31,22,0.05)] sm:px-4 sm:py-3">
-        <div className="flex items-center gap-3">
-          <div
-            aria-hidden="true"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-xl font-extrabold text-white"
+      {/* Header & Navigation gộp 1 thanh phẳng Editorial (Taste Skill 2.6) */}
+      <header className="flex flex-col gap-3 border-b border-line pb-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+        <div className="flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => switchTab('home')}
+            className="ts-brand shrink-0 text-[22px] leading-none text-ink hover:opacity-80 sm:text-[26px]"
           >
-            ?
-          </div>
-          <div>
-            <h1 className="text-lg font-extrabold leading-tight tracking-tight text-ink">
-              Túi Mù 3D
-            </h1>
-            <span className="block text-xs font-medium text-ink-muted">
-              Shop Túi · Thú Bông &amp; Thẻ Bài
+            Túi Mù 3D
+          </button>
+
+          <div className="flex items-center gap-2 lg:hidden">
+            <span className="text-sm font-semibold text-ink tabular-nums">
+              {state.profile?.coins ?? 0} xu
             </span>
+            <button
+              type="button"
+              aria-label="Bật hoặc tắt âm thanh"
+              onClick={() => {
+                const next = sound.toggleMute();
+                setMuted(next);
+                if (!next) sound.playTap();
+              }}
+              className="grid h-9 w-9 place-items-center rounded-lg text-ink-muted hover:bg-surface-soft hover:text-ink"
+            >
+              {muted ? <VolumeX className="h-[18px] w-[18px]" /> : <Volume2 className="h-[18px] w-[18px]" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sound.playTap();
+                setAuthModalOpen(true);
+              }}
+              className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink"
+            >
+              {isSignedIn ? state.profile?.display_name || 'Tài khoản' : 'Đăng nhập'}
+            </button>
           </div>
         </div>
 
-        <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
-          <div
+        {/* Navigation Links dạng chữ tự nhiên + gạch chân mảnh */}
+        <nav
+          role="tablist"
+          aria-label="Điều hướng chính"
+          className="flex flex-nowrap items-center gap-4 overflow-x-auto pb-0.5 sm:gap-5 lg:justify-center"
+        >
+          {tabs.map((tab) => {
+            const isActive = resolvedTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => switchTab(tab.id)}
+                className={`relative inline-flex shrink-0 items-baseline gap-1.5 whitespace-nowrap pb-1 text-[15px] transition ${
+                  isActive
+                    ? 'font-semibold text-ink'
+                    : 'font-medium text-ink-muted hover:text-ink'
+                }`}
+              >
+                <span>{tab.label}</span>
+                {tab.count && (
+                  <span className="text-xs font-semibold text-accent tabular-nums">
+                    {tab.count}
+                  </span>
+                )}
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 -bottom-[2px] h-[2px] bg-ink"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Tiện ích bên phải (Desktop) */}
+        <div className="hidden shrink-0 items-center gap-3 lg:flex">
+          <span
             aria-label="Số xu hiện tại"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#ead08a] bg-gold-soft px-3 py-1.5 text-sm text-[#6b4704]"
+            className="text-sm font-semibold text-ink tabular-nums"
           >
-            <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#e5a922]" />
-            <strong>{state.profile?.coins ?? 0}</strong>
-            <span className="text-xs font-semibold opacity-85">xu</span>
-          </div>
+            {state.profile?.coins ?? 0} xu
+          </span>
 
           <button
             type="button"
             disabled={!canCheckinToday}
             onClick={handleCheckin}
-            className="rounded-xl border border-line bg-surface-soft px-3 py-2 text-[13px] font-semibold text-ink transition hover:bg-[#ebe2d4] disabled:cursor-not-allowed disabled:opacity-55 sm:text-sm"
+            className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-medium text-ink transition hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-50"
           >
             {canCheckinToday ? `Điểm danh +${settings.dailyReward}` : 'Đã điểm danh'}
           </button>
@@ -124,7 +187,7 @@ export default function App() {
               setMuted(next);
               if (!next) sound.playTap();
             }}
-            className="grid h-[38px] w-[38px] place-items-center rounded-[11px] border border-line bg-surface text-ink hover:bg-surface-soft"
+            className="grid h-9 w-9 place-items-center rounded-lg text-ink-muted transition hover:bg-surface-soft hover:text-ink"
           >
             {muted ? <VolumeX className="h-[18px] w-[18px]" /> : <Volume2 className="h-[18px] w-[18px]" />}
           </button>
@@ -135,51 +198,16 @@ export default function App() {
               sound.playTap();
               setAuthModalOpen(true);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-[13px] font-semibold transition sm:text-sm ${
-              isAdmin
-                ? 'border-[#ead08a] bg-gold-soft text-[#6b4704]'
-                : 'border-line-strong bg-surface text-ink hover:bg-surface-soft'
-            }`}
+            className="rounded-lg border border-line-strong bg-surface px-3.5 py-1.5 text-[13px] font-semibold text-ink transition hover:bg-surface-soft"
           >
-            {isAdmin && <ShieldCheck className="h-4 w-4" />}
             {isSignedIn
               ? state.profile?.display_name || 'Tài khoản'
               : state.backendOnline
                 ? 'Đăng nhập'
-                : 'Chế độ Khách'}
+                : 'Khách'}
           </button>
         </div>
       </header>
-
-      {/* Navigation Tabs */}
-      <nav
-        role="tablist"
-        aria-label="Điều hướng chính"
-        className="flex w-full flex-nowrap gap-1 overflow-x-auto rounded-[14px] border border-line bg-surface-soft p-1 sm:inline-flex sm:w-auto sm:self-start sm:gap-1.5"
-      >
-        {tabs.map((tab) => {
-          const isActive = resolvedTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => switchTab(tab.id)}
-              className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-[10px] px-3 py-2 text-xs font-semibold transition sm:gap-1.5 sm:px-4 sm:text-sm ${
-                isActive ? 'bg-surface text-ink shadow-sm' : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              {tab.admin && <ShieldCheck className="h-3.5 w-3.5 text-[#a8710a]" />}
-              {tab.icon === 'palette' && <Palette className="h-3.5 w-3.5 text-accent" />}
-              <span>{tab.label}</span>
-              {tab.badge && (
-                <span className="text-[11px] font-bold text-accent sm:text-xs">{tab.badge}</span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
 
       {/* Main Content */}
       <main className="flex-1">
@@ -187,17 +215,14 @@ export default function App() {
           <HomePage
             onGoShop={() => setActiveTab('shop')}
             onGoOpen={() => setActiveTab('open')}
+            onOpenBox={openSpecificBox}
             onGoCollection={() => setActiveTab('collection')}
+            onGoDecorate={() => setActiveTab('decorate')}
           />
         </section>
 
         <section className={resolvedTab === 'shop' ? 'block' : 'hidden'}>
-          <ShopPage
-            onOpenBagType={(bagTypeId, activateHands) => {
-              setSelectedBagSignal({ bagTypeId, activateHands, nonce: Date.now() });
-              setActiveTab('open');
-            }}
-          />
+          <ShopPage onOpenBagType={openSpecificBox} />
         </section>
 
         <section className={resolvedTab === 'open' ? 'block' : 'hidden'}>

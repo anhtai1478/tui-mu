@@ -63,20 +63,20 @@ export function CollectionPage({ onInspectCharm }: CollectionPageProps) {
 
   return (
     <div>
-      <div className="mb-3.5 flex flex-wrap items-end justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
         <div>
-          <h2 className="text-xl font-extrabold text-ink">Tủ trưng bày mô hình &amp; thẻ bài</h2>
-          <p className="text-[13px] text-ink-muted">
-            Bấm vào mẫu đã mở để đưa lên sân khấu xoay 360°.
+          <h2 className="ts-title text-[clamp(2rem,3.8vw,3rem)] text-ink">Tủ thẻ sưu tầm</h2>
+          <p className="mt-1.5 text-[15px] text-ink-muted">
+            Bấm vào thẻ đã mở để xoay 3D 360° trên sân khấu.
           </p>
         </div>
-        <div className="min-w-[170px] text-right">
-          <strong className="mb-1 block text-sm font-bold text-ink">
-            {ownedCount} / {items.length}
+        <div className="min-w-[180px] text-right">
+          <strong className="mb-1.5 block text-sm font-semibold text-ink tabular-nums">
+            {ownedCount} / {items.length} ({percent}%)
           </strong>
-          <div className="h-2 overflow-hidden rounded-full border border-line bg-surface-soft">
+          <div className="h-1.5 overflow-hidden rounded-full bg-surface-soft">
             <div
-              className="h-full rounded-full bg-accent transition-[width] duration-300"
+              className="h-full rounded-full bg-ink transition-[width] duration-300"
               style={{ width: `${Math.min(100, percent)}%` }}
             />
           </div>

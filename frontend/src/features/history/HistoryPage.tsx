@@ -25,9 +25,9 @@ export function HistoryPage() {
 
   return (
     <div>
-      <div className="mb-3.5">
-        <h2 className="text-xl font-extrabold text-ink">Lịch sử xé túi</h2>
-        <p className="text-[13px] text-ink-muted">{subtitle}</p>
+      <div className="mb-5 border-b border-line pb-4">
+        <h2 className="ts-title text-[clamp(2rem,3.8vw,3rem)] text-ink">Lịch sử mở thẻ</h2>
+        <p className="mt-1.5 text-[15px] text-ink-muted">{subtitle}</p>
       </div>
 
       {state.history.length === 0 ? (
