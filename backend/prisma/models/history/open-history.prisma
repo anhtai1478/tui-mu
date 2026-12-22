@@ -1,0 +1,15 @@
+model OpenHistory {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  charmId     String   @map("charm_id")
+  rarity      String
+  isDuplicate Boolean  @default(false) @map("is_duplicate")
+  refundCoins Int      @default(0) @map("refund_coins")
+  openedAt    DateTime @default(now()) @map("opened_at") @db.Timestamptz(6)
+
+  profile     Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, openedAt(sort: Desc)], map: "idx_open_history_user_id_opened_at")
+  @@map("open_history")
+}
+

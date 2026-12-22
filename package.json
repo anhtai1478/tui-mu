@@ -1,0 +1,31 @@
+{
+  "name": "tui-mu-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Game xé túi mù 3D Blind Box thú bông mini (React 19 + TypeScript + Tailwind v4 + Three.js + Express + Prisma + Supabase + Capacitor)",
+  "scripts": {
+    "start": "node --input-type=module -e \"import { spawn } from 'node:child_process'; const run = (s) => spawn('npm run ' + s, { stdio: ['ignore', 'inherit', 'inherit'], shell: true }); const b = run('dev:backend'); const f = run('dev:frontend'); const stop = () => { b.kill(); f.kill(); process.exit(); }; process.on('SIGINT', stop); process.on('SIGTERM', stop);\"",
+    "dev": "npm start",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "start:backend": "npm --prefix backend run start",
+    "build": "npm --prefix frontend run build",
+    "test": "npm --prefix backend test",
+    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
+    "cap:sync": "npm --prefix frontend run build && npx cap sync android",
+    "install:all": "npm install && npm --prefix frontend install && npm --prefix backend install"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@supabase/supabase-js": "^2.49.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.3.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0"
+  }
+}

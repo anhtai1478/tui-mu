@@ -1,0 +1,14 @@
+model UserInventory {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  charmId         String   @map("charm_id")
+  quantity        Int      @default(1)
+  firstObtainedAt DateTime @default(now()) @map("first_obtained_at") @db.Timestamptz(6)
+
+  profile         Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, charmId])
+  @@index([userId], map: "idx_user_inventory_user_id")
+  @@map("user_inventory")
+}
+

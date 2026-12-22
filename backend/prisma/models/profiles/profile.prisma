@@ -1,0 +1,13 @@
+model Profile {
+  id              String          @id @db.Uuid
+  displayName     String          @default("Người chơi") @map("display_name")
+  role            Int             @default(2)
+  coins           Int             @default(500)
+  lastCheckinDate DateTime?       @map("last_checkin_date") @db.Date
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  inventory       UserInventory[]
+  history         OpenHistory[]
+
+  @@map("profiles")
+}

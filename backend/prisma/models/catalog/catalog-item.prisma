@@ -1,0 +1,18 @@
+model CatalogItem {
+  id          String   @id
+  name        String
+  kind        String   @default("plush")
+  species     String   @default("bear")
+  rarity      String   @default("common")
+  series      String   @default("Series 01")
+  primary     String   @default("#B98559")
+  secondary   String   @default("#F5E1C8")
+  accent      String   @default("#D97B66")
+  cheek       String   @default("#EE9E9A")
+  description String   @default("")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("catalog_items")
+}
+

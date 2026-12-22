@@ -1,0 +1,8 @@
+{
+  "appId": "com.tuimu.blindbox",
+  "appName": "Túi Mù 3D",
+  "webDir": "frontend/dist",
+  "android": {
+    "allowMixedContent": true
+  }
+}
