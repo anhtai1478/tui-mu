@@ -12,6 +12,7 @@ export function AdminUsersTab() {
   const [users, setUsers] = useState<AdminUserSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [customAmounts, setCustomAmounts] = useState<Record<string, string>>({});
+  const [notes, setNotes] = useState<Record<string, string>>({});
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -30,16 +31,20 @@ export function AdminUsersTab() {
   }, [loadUsers]);
 
   const adjustCoins = async (userId: string, mode: 'add' | 'set', amount: number) => {
+    const note = (notes[userId] || '').trim();
     try {
       await apiRequest(`/api/admin/users/${encodeURIComponent(userId)}/coins`, {
         method: 'POST',
-        body: { mode, amount },
+        body: { mode, amount, note: note || undefined },
       });
       showToast(
         mode === 'add'
-          ? `Đã ${amount >= 0 ? 'cộng' : 'trừ'} ${Math.abs(amount)} xu!`
-          : `Đã đặt số xu thành ${amount} xu!`
+          ? `Đã ${amount >= 0 ? 'cộng' : 'trừ'} ${Math.abs(amount)} xu! (Đã ghi lịch sử nạp)`
+          : `Đã đặt số xu thành ${amount} xu! (Đã ghi lịch sử nạp)`
       );
+      if (note) {
+        setNotes((prev) => ({ ...prev, [userId]: '' }));
+      }
       await loadUsers();
       if (state.user?.id === userId) {
         await refreshGameState();
@@ -126,6 +131,17 @@ export function AdminUsersTab() {
                   </button>
                 ))}
 
+                <input
+                  type="text"
+                  value={notes[u.id] ?? ''}
+                  maxLength={160}
+                  onChange={(e) =>
+                    setNotes((prev) => ({ ...prev, [u.id]: e.target.value }))
+                  }
+                  placeholder="Ghi chú (VD: CK 50k)"
+                  aria-label={`Ghi chú nạp xu cho ${u.display_name}`}
+                  className="w-40 rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-xs outline-none focus:border-accent"
+                />
                 <input
                   type="number"
                   value={customVal}

@@ -4,9 +4,10 @@ import { sound } from '../../shared/sound';
 import { useGame } from '../../context/GameContext';
 import { AdminItemsTab } from './AdminItemsTab';
 import { AdminUsersTab } from './AdminUsersTab';
+import { AdminTransactionsTab } from './AdminTransactionsTab';
 import { AdminSettingsTab } from './AdminSettingsTab';
 
-type AdminSubTab = 'items' | 'users' | 'settings';
+type AdminSubTab = 'items' | 'users' | 'transactions' | 'settings';
 
 export function AdminPage() {
   const { isAdmin } = useGame();
@@ -39,6 +40,7 @@ export function AdminPage() {
           {[
             { id: 'items' as const, label: 'Gấu bông & Thẻ' },
             { id: 'users' as const, label: 'Người chơi & Xu' },
+            { id: 'transactions' as const, label: 'Lịch sử nạp xu' },
             { id: 'settings' as const, label: 'Giá & Tỷ lệ' },
           ].map((t) => (
             <button
@@ -60,6 +62,7 @@ export function AdminPage() {
 
       {subTab === 'items' && <AdminItemsTab />}
       {subTab === 'users' && <AdminUsersTab />}
+      {subTab === 'transactions' && <AdminTransactionsTab />}
       {subTab === 'settings' && <AdminSettingsTab />}
     </div>
   );

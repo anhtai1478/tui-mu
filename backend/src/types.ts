@@ -150,6 +150,22 @@ export interface HistoryEntry {
   openedAt: string;
 }
 
+export interface CoinTransaction {
+  id: string;
+  actorId: string | null;
+  actorName: string;
+  actorEmail: string;
+  targetUserId: string;
+  targetName: string;
+  targetEmail: string;
+  mode: 'add' | 'set';
+  amount: number;
+  balanceBefore: number;
+  balanceAfter: number;
+  note: string;
+  createdAt: string;
+}
+
 export interface GameStatePayload {
   profile: UserProfile;
   inventory: InventoryMap;
@@ -242,8 +258,10 @@ export interface DatabaseService {
   listUsers(): Promise<AdminUserSummary[]>;
   adjustUserCoins(
     userId: string,
-    input: { mode: 'add' | 'set'; amount: number }
+    input: { mode: 'add' | 'set'; amount: number; note?: string },
+    actor?: AuthUser
   ): Promise<UserProfile>;
+  listCoinTransactions(limit?: number): Promise<CoinTransaction[]>;
   updateUserRole(userId: string, role: UserRole): Promise<UserProfile>;
   createItem(input: CreateItemInput): Promise<CatalogItem>;
   updateItem(itemId: string, input: UpdateItemInput): Promise<CatalogItem>;

@@ -18,7 +18,7 @@
 - **Deploy & Mobile:**
   - **GitHub:** `https://github.com/anhtai1478/tui-mu` (nhánh `main`).
   - **Supabase Cloud:** project `tui-mu` (`guxiawahhyfzzjygfcwh`, `https://guxiawahhyfzzjygfcwh.supabase.co`) — đã chạy migration `init_tui_mu_schema` (5 bảng + RLS bảo mật `TO authenticated` + trigger `handle_new_user` `role = 2, coins = 500`) và `seed_catalog_54_cards` (đủ 54 thẻ bài kèm `image_url`). File `backend/.env` (gitignored) đã cấu hình `sb_publishable` / `sb_secret` — Backend đã chạy ở chế độ **`storage: supabase`**.
-  - **Vercel:** `api/index.ts` cache `createApp()` từ `../backend/src/app.js` + `vercel.json` build `frontend/dist`.
+  - **Vercel Production:** **`https://tui-mu.vercel.app`** (`anh-a82a/tui-mu`, project ID `prj_TillUaiAvcN2r1lkZgyrJzLlIU3i`), đã nạp đủ 4 biến môi trường Supabase (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET`) và xác minh live `/api/health` → `storageMode: "supabase"`. `api/index.ts` cache `createApp()` từ `../backend/src/app.js` + `vercel.json` build `frontend/dist`.
   - **Android APK:** `capacitor.config.json` trỏ `webDir: "frontend/dist"` + `.github/workflows/build-apk.yml`.
   - **Khởi động nhanh Windows:** `start-tuimu.bat` hoặc `npm start`.
 
@@ -61,7 +61,7 @@
   - Chuẩn role dạng số: **`role = 0` là Admin (toàn quyền)**, **`role = 2` là User mặc định** (Prisma `Int @default(2)`). `localDbService.ts` và `supabaseService.ts` có `normalizeRole` tự chuyển `'admin'` cũ → `0` và `'user'` → `2`.
   - Tài khoản Admin mặc định trong Local DB: `admin@tuimu.local` / `admin123` (`role: 0`, `9999 xu`).
   - **Đã xóa** nút `Mở Bảng Quản Trị Admin` khỏi `HomePage.tsx` và các nút `Đăng nhập nhanh Admin` khỏi `HomePage.tsx` & `AuthModal.tsx` — khi đăng nhập bằng tài khoản `role = 0`, tab **Quản Trị** tự xuất hiện trên thanh điều hướng.
-  - Tab **Quản Trị** (`AdminPage.tsx`): Thêm/Sửa/Xóa **Thẻ bài / Vật phẩm** (`AdminItemsTab.tsx`), **cộng/đặt xu & đổi quyền `0 / 2`** người chơi (`AdminUsersTab.tsx`), chỉnh **giá túi, thưởng điểm danh & tỷ lệ rơi 4 bậc** (`AdminSettingsTab.tsx`).
+  - Tab **Quản Trị** (`AdminPage.tsx`): Thêm/Sửa/Xóa **Thẻ bài / Vật phẩm** (`AdminItemsTab.tsx`), **cộng/đặt xu (có ô ghi chú) & đổi quyền `0 / 2`** người chơi (`AdminUsersTab.tsx`), **Lịch sử nạp xu / Audit Log** (`AdminTransactionsTab.tsx` + `GET /api/admin/transactions` + bảng Supabase `public.coin_transactions` — xem rõ Admin nào nạp/chỉnh xu cho User nào, số dư trước → sau, ghi chú), chỉnh **giá túi, thưởng điểm danh & tỷ lệ rơi 4 bậc** (`AdminSettingsTab.tsx`).
 - **Tủ Đồ (`frontend/src/features/collection/CollectionPage.tsx`):** Ảnh 3D thật cho mẫu đã mở (gấu bông + thẻ bài), bóng mờ silhouette `?` cho mẫu chưa mở, lọc theo độ hiếm, bấm vào xoay 360°.
 - **Lịch Sử (`frontend/src/features/history/HistoryPage.tsx`):** 50 lần xé gần nhất.
 - **Prisma Multi-file Schema (`backend/prisma/`):** `schema.prisma` + `models/profiles/profile.prisma` (có `role`), `models/inventory/user-inventory.prisma`, `models/history/open-history.prisma`, `models/catalog/catalog-item.prisma`, `models/settings/game-settings.prisma`.

@@ -5,6 +5,7 @@ import type { DatabaseContext } from '../../types.js';
 const adjustCoinsSchema = z.object({
   mode: z.enum(['add', 'set']).default('add'),
   amount: z.number().finite('Số xu không hợp lệ.'),
+  note: z.string().trim().max(160, 'Ghi chú tối đa 160 ký tự.').optional(),
 });
 
 export function createAdjustUserCoinsHandler({ service }: DatabaseContext) {
@@ -16,7 +17,7 @@ export function createAdjustUserCoinsHandler({ service }: DatabaseContext) {
         return;
       }
       const userId = String(req.params.id || '');
-      const profile = await service.adjustUserCoins(userId, parsed.data);
+      const profile = await service.adjustUserCoins(userId, parsed.data, req.authUser);
       res.json({ profile });
     } catch (err) {
       next(err);

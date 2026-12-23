@@ -114,9 +114,29 @@ describe('Túi Mù 3D Backend API + Admin RBAC', () => {
     const coinsRes = await request(app)
       .post(`/api/admin/users/${userId}/coins`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ mode: 'add', amount: 1500 });
+      .send({ mode: 'add', amount: 1500, note: 'Test nap xu' });
     expect(coinsRes.status).toBe(200);
     expect(coinsRes.body.profile.coins).toBe(2000);
+
+    const txRes = await request(app)
+      .get('/api/admin/transactions')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(txRes.status).toBe(200);
+    expect(txRes.body.transactions.length).toBeGreaterThanOrEqual(1);
+    const latestTx = txRes.body.transactions[0] as {
+      actorEmail: string;
+      targetEmail: string;
+      amount: number;
+      balanceBefore: number;
+      balanceAfter: number;
+      note: string;
+    };
+    expect(latestTx.actorEmail).toBe(DEFAULT_ADMIN_EMAIL);
+    expect(latestTx.targetEmail).toBe(testEmail);
+    expect(latestTx.amount).toBe(1500);
+    expect(latestTx.balanceBefore).toBe(500);
+    expect(latestTx.balanceAfter).toBe(2000);
+    expect(latestTx.note).toBe('Test nap xu');
 
     const settingsRes = await request(app)
       .patch('/api/admin/settings')

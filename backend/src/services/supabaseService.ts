@@ -24,6 +24,7 @@ import type {
   CatalogItem,
   CatalogPayload,
   CheckinResult,
+  CoinTransaction,
   CreateItemInput,
   DatabaseService,
   GameSettings,
@@ -497,19 +498,25 @@ export const supabaseService: DatabaseService = {
 
   async adjustUserCoins(
     userId: string,
-    input: { mode: 'add' | 'set'; amount: number }
+    input: { mode: 'add' | 'set'; amount: number; note?: string },
+    actor?: AuthUser
   ): Promise<UserProfile> {
     const { admin } = requireClients();
-    const { data: current, error } = await admin
-      .from('profiles')
-      .select('id, display_name, role, coins, last_checkin_date')
-      .eq('id', userId)
-      .single();
+    const [{ data: current, error }, { data: authUserRes }] = await Promise.all([
+      admin
+        .from('profiles')
+        .select('id, display_name, role, coins, last_checkin_date')
+        .eq('id', userId)
+        .single(),
+      admin.auth.admin.getUserById(userId),
+    ]);
     if (error || !current) throw createHttpError(404, 'Không tìm thấy người chơi.');
+    const balanceBefore = current.coins as number;
+    const roundedAmount = Math.round(input.amount);
     const nextCoins =
       input.mode === 'set'
-        ? Math.max(0, Math.round(input.amount))
-        : Math.max(0, (current.coins as number) + Math.round(input.amount));
+        ? Math.max(0, roundedAmount)
+        : Math.max(0, balanceBefore + roundedAmount);
     const { data: updated, error: updErr } = await admin
       .from('profiles')
       .update({ coins: nextCoins })
@@ -517,13 +524,60 @@ export const supabaseService: DatabaseService = {
       .select('id, display_name, role, coins, last_checkin_date')
       .single();
     if (updErr || !updated) throw createHttpError(500, 'Không thể cập nhật xu.');
+
+    const targetEmail = authUserRes?.user?.email || '';
+    const { error: txErr } = await admin.from('coin_transactions').insert({
+      actor_id: actor?.id ?? null,
+      actor_name: actor?.displayName || 'Admin',
+      actor_email: actor?.email || '',
+      target_user_id: userId,
+      target_name: (updated.display_name as string) || 'Người chơi',
+      target_email: targetEmail,
+      mode: input.mode,
+      amount: roundedAmount,
+      balance_before: balanceBefore,
+      balance_after: nextCoins,
+      note: (input.note || '').trim(),
+    });
+    if (txErr) {
+      console.error('Failed to record coin transaction:', txErr);
+    }
+
     return {
       id: updated.id as string,
+      email: targetEmail,
       display_name: updated.display_name as string,
       role: normalizeRole(updated.role),
       coins: updated.coins as number,
       last_checkin_date: (updated.last_checkin_date as string | null) ?? null,
     };
+  },
+
+  async listCoinTransactions(limit = 100): Promise<CoinTransaction[]> {
+    const { admin } = requireClients();
+    const { data, error } = await admin
+      .from('coin_transactions')
+      .select(
+        'id, actor_id, actor_name, actor_email, target_user_id, target_name, target_email, mode, amount, balance_before, balance_after, note, created_at'
+      )
+      .order('created_at', { ascending: false })
+      .limit(Math.max(1, Math.min(200, limit)));
+    if (error) throw createHttpError(500, 'Không thể tải lịch sử nạp xu.');
+    return (data || []).map((row) => ({
+      id: row.id as string,
+      actorId: (row.actor_id as string | null) ?? null,
+      actorName: (row.actor_name as string) || 'Admin',
+      actorEmail: (row.actor_email as string) || '',
+      targetUserId: row.target_user_id as string,
+      targetName: (row.target_name as string) || 'Người chơi',
+      targetEmail: (row.target_email as string) || '',
+      mode: row.mode === 'set' ? 'set' : 'add',
+      amount: Number(row.amount ?? 0),
+      balanceBefore: Number(row.balance_before ?? 0),
+      balanceAfter: Number(row.balance_after ?? 0),
+      note: (row.note as string) || '',
+      createdAt: row.created_at as string,
+    }));
   },
 
   async updateUserRole(userId: string, role: UserRole): Promise<UserProfile> {

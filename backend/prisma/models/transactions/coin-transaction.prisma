@@ -1,0 +1,20 @@
+model CoinTransaction {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId       String?  @map("actor_id") @db.Uuid
+  actorName     String   @map("actor_name")
+  actorEmail    String   @default("") @map("actor_email")
+  targetUserId  String   @map("target_user_id") @db.Uuid
+  targetName    String   @map("target_name")
+  targetEmail   String   @default("") @map("target_email")
+  mode          String
+  amount        Int
+  balanceBefore Int      @map("balance_before")
+  balanceAfter  Int      @map("balance_after")
+  note          String   @default("")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt(sort: Desc)], map: "idx_coin_transactions_created_at")
+  @@index([targetUserId], map: "idx_coin_transactions_target_user")
+  @@map("coin_transactions")
+}
+

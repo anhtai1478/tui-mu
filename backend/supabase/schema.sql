@@ -68,14 +68,34 @@ create table if not exists public.game_settings (
 
 insert into public.game_settings (id) values (1) on conflict (id) do nothing;
 
+-- 6. Bảng lịch sử nạp / chỉnh xu (Admin audit log: ai nạp cho ai)
+create table if not exists public.coin_transactions (
+  id uuid primary key default gen_random_uuid(),
+  actor_id uuid references auth.users(id) on delete set null,
+  actor_name text not null,
+  actor_email text not null default '',
+  target_user_id uuid not null references auth.users(id) on delete cascade,
+  target_name text not null,
+  target_email text not null default '',
+  mode text not null check (mode in ('add', 'set')),
+  amount integer not null,
+  balance_before integer not null,
+  balance_after integer not null,
+  note text not null default '',
+  created_at timestamptz not null default now()
+);
+
 create index if not exists idx_user_inventory_user_id on public.user_inventory(user_id);
 create index if not exists idx_open_history_user_id_opened_at on public.open_history(user_id, opened_at desc);
+create index if not exists idx_coin_transactions_created_at on public.coin_transactions(created_at desc);
+create index if not exists idx_coin_transactions_target_user on public.coin_transactions(target_user_id);
 
 alter table public.profiles enable row level security;
 alter table public.user_inventory enable row level security;
 alter table public.open_history enable row level security;
 alter table public.catalog_items enable row level security;
 alter table public.game_settings enable row level security;
+alter table public.coin_transactions enable row level security;
 
 drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own" on public.profiles for select using (auth.uid() = id);

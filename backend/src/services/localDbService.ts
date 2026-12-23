@@ -22,6 +22,7 @@ import type {
   CatalogItem,
   CatalogPayload,
   CheckinResult,
+  CoinTransaction,
   CreateItemInput,
   DatabaseService,
   GameSettings,
@@ -53,6 +54,7 @@ interface LocalDbSchema {
   inventory: Record<string, InventoryMap>;
   bagInventory: Record<string, BagInventoryMap>;
   history: Record<string, HistoryEntry[]>;
+  coinTransactions: CoinTransaction[];
   items: CatalogItem[];
   settings: GameSettings;
 }
@@ -196,8 +198,13 @@ function normalizeDb(parsed: Partial<LocalDbSchema>): { db: LocalDbSchema; dirty
     dirty = true;
   }
 
+  const coinTransactions = Array.isArray(parsed.coinTransactions) ? parsed.coinTransactions : [];
+  if (!Array.isArray(parsed.coinTransactions)) {
+    dirty = true;
+  }
+
   return {
-    db: { users, inventory, bagInventory, history, items, settings },
+    db: { users, inventory, bagInventory, history, coinTransactions, items, settings },
     dirty,
   };
 }
@@ -473,17 +480,45 @@ export const localDbService: DatabaseService = {
 
   async adjustUserCoins(
     userId: string,
-    input: { mode: 'add' | 'set'; amount: number }
+    input: { mode: 'add' | 'set'; amount: number; note?: string },
+    actor?: AuthUser
   ): Promise<UserProfile> {
     const db = await readDb();
     const user = db.users.find((u) => u.id === userId);
     if (!user) throw createHttpError(404, 'Không tìm thấy người chơi.');
-    user.coins =
+    const balanceBefore = user.coins;
+    const roundedAmount = Math.round(input.amount);
+    const balanceAfter =
       input.mode === 'set'
-        ? Math.max(0, Math.round(input.amount))
-        : Math.max(0, user.coins + Math.round(input.amount));
+        ? Math.max(0, roundedAmount)
+        : Math.max(0, user.coins + roundedAmount);
+    user.coins = balanceAfter;
+
+    const tx: CoinTransaction = {
+      id: crypto.randomUUID(),
+      actorId: actor?.id ?? null,
+      actorName: actor?.displayName || 'Admin',
+      actorEmail: actor?.email || '',
+      targetUserId: user.id,
+      targetName: user.display_name,
+      targetEmail: user.email,
+      mode: input.mode,
+      amount: roundedAmount,
+      balanceBefore,
+      balanceAfter,
+      note: (input.note || '').trim(),
+      createdAt: new Date().toISOString(),
+    };
+    db.coinTransactions.unshift(tx);
+    db.coinTransactions = db.coinTransactions.slice(0, 200);
+
     await writeDb(db);
     return toPublicProfile(user);
+  },
+
+  async listCoinTransactions(limit = 100): Promise<CoinTransaction[]> {
+    const db = await readDb();
+    return db.coinTransactions.slice(0, limit);
   },
 
   async updateUserRole(userId: string, role: UserRole): Promise<UserProfile> {

@@ -159,6 +159,22 @@ export interface HistoryItem {
   openedAt: string;
 }
 
+export interface CoinTransaction {
+  id: string;
+  actorId: string | null;
+  actorName: string;
+  actorEmail: string;
+  targetUserId: string;
+  targetName: string;
+  targetEmail: string;
+  mode: 'add' | 'set';
+  amount: number;
+  balanceBefore: number;
+  balanceAfter: number;
+  note: string;
+  createdAt: string;
+}
+
 export interface OpenBagResult {
   charm: Charm;
   isDuplicate: boolean;
