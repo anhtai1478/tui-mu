@@ -33,7 +33,7 @@ jobs:
 
       - name: Build frontend bundle
         env:
-          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_API_URL: ${{ secrets.VITE_API_URL || 'https://tui-mu.vercel.app' }}
         run: npm --prefix frontend run build
 
       - name: Sync Capacitor Android
