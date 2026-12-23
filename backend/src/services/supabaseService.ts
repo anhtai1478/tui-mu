@@ -189,34 +189,43 @@ async function fetchUserData(userId: string, email: string, displayName?: string
 
 export const supabaseService: DatabaseService = {
   async register({ email, password, displayName }): Promise<RegisterResult> {
-    const { auth } = requireClients();
+    const { auth, admin } = requireClients();
     const cleanEmail = email.trim().toLowerCase();
     const cleanName = (displayName || '').trim() || cleanEmail.split('@')[0] || 'Người chơi';
 
-    const { data, error } = await auth.auth.signUp({
+    const { data: created, error: createError } = await admin.auth.admin.createUser({
       email: cleanEmail,
       password,
-      options: { data: { display_name: cleanName } },
+      email_confirm: true,
+      user_metadata: { display_name: cleanName },
     });
 
-    if (error) throw createHttpError(400, translateAuthError(error.message));
-
-    if (!data.session?.access_token || !data.user) {
-      return {
-        token: null,
-        user: data.user
-          ? { id: data.user.id, email: data.user.email || cleanEmail, displayName: cleanName, role: 2 }
-          : null,
-        needsEmailConfirm: true,
-      };
+    if (createError || !created.user) {
+      const msg = (createError?.message || '').toLowerCase();
+      if (msg.includes('already') || msg.includes('exists') || msg.includes('registered')) {
+        throw createHttpError(409, 'Email này đã được đăng ký rồi.');
+      }
+      throw createHttpError(400, translateAuthError(createError?.message));
     }
 
-    const state = await fetchUserData(data.user.id, data.user.email || cleanEmail, cleanName);
+    const { data: signedIn, error: signInError } = await auth.auth.signInWithPassword({
+      email: cleanEmail,
+      password,
+    });
+
+    if (signInError || !signedIn.session?.access_token || !signedIn.user) {
+      throw createHttpError(
+        500,
+        signInError ? translateAuthError(signInError.message) : 'Tạo tài khoản thành công nhưng không thể tự đăng nhập. Vui lòng đăng nhập lại.'
+      );
+    }
+
+    const state = await fetchUserData(signedIn.user.id, signedIn.user.email || cleanEmail, cleanName);
     return {
-      token: data.session.access_token,
+      token: signedIn.session.access_token,
       user: {
-        id: data.user.id,
-        email: data.user.email || cleanEmail,
+        id: signedIn.user.id,
+        email: signedIn.user.email || cleanEmail,
         displayName: state.profile.display_name,
         role: state.profile.role,
       },
