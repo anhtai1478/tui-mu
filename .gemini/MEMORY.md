@@ -19,7 +19,7 @@
   - **GitHub:** `https://github.com/anhtai1478/tui-mu` (nhánh `main`).
   - **Supabase Cloud:** project `tui-mu` (`guxiawahhyfzzjygfcwh`, `https://guxiawahhyfzzjygfcwh.supabase.co`) — đã chạy migration `init_tui_mu_schema` (5 bảng + RLS bảo mật `TO authenticated` + trigger `handle_new_user` `role = 2, coins = 500`) và `seed_catalog_54_cards` (đủ 54 thẻ bài kèm `image_url`). File `backend/.env` (gitignored) đã cấu hình `sb_publishable` / `sb_secret` — Backend đã chạy ở chế độ **`storage: supabase`**.
   - **Vercel Production:** **`https://tui-mu.vercel.app`** (`anh-a82a/tui-mu`, project ID `prj_TillUaiAvcN2r1lkZgyrJzLlIU3i`), đã nạp đủ 4 biến môi trường Supabase (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET`) và xác minh live `/api/health` → `storageMode: "supabase"`. `api/index.ts` cache `createApp()` từ `../backend/src/app.js` + `vercel.json` build `frontend/dist`.
-  - **Android APK:** `capacitor.config.json` trỏ `webDir: "frontend/dist"` + `.github/workflows/build-apk.yml`.
+  - **Android APK:** `capacitor.config.json` trỏ `webDir: "frontend/dist"` + `.github/workflows/build-apk.yml` (đã bỏ `android-actions/setup-android@v3` để dùng Android SDK cài sẵn trên `ubuntu-latest`, trỏ `VITE_API_URL` mặc định về `https://tui-mu.vercel.app`). Đã thay toàn bộ **Android launcher icons (`ic_launcher`, `ic_launcher_round`, `ic_launcher_foreground`, nền `#F8F5EE`), splash screens và Web favicon (`favicon.png`, `icon-512.png`)** theo chuẩn **Taste Skill 2.6** (túi mù đỏ đất terracotta `#D94E34` góc rách lộ thẻ vàng foil `#C98F1A` trên nền giấy ấm `#F8F5EE`).
   - **Khởi động nhanh Windows:** `start-tuimu.bat` hoặc `npm start`.
 
 ## 2. Trạng thái tính năng đã hoàn thành (100% TypeScript)
